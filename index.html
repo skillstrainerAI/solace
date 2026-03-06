@@ -3,42 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Solace Sphere - Biome II</title>
+    <title>Solace Sphere - Zen Tilt</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #a2d2ff; font-family: 'Segoe UI', sans-serif; touch-action: none; }
-        #ui { position: absolute; top: 20px; left: 20px; color: white; pointer-events: none; }
-        #speedometer { position: absolute; bottom: 30px; right: 30px; color: white; text-align: right; }
+        body { margin: 0; overflow: hidden; background: #d0e7ff; font-family: 'Helvetica Neue', sans-serif; }
         #overlay { 
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-            background: rgba(255, 179, 138, 0.9); display: flex; 
+            background: linear-gradient(135deg, #a2d2ff, #ffffff); display: flex; 
             flex-direction: column; align-items: center; justify-content: center; 
-            z-index: 100; color: white; text-align: center;
+            z-index: 100; color: #555; text-align: center; padding: 20px;
         }
         button { 
-            padding: 15px 40px; font-size: 20px; border: none; border-radius: 50px; 
-            background: white; color: #d46a24; cursor: pointer; font-weight: bold; 
+            padding: 20px 50px; font-size: 18px; border: 2px solid #555; border-radius: 10px; 
+            background: transparent; color: #555; cursor: pointer; letter-spacing: 2px;
         }
-        .stat { font-size: 28px; font-weight: bold; }
-        .label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.7; }
+        #ui { position: absolute; bottom: 40px; width: 100%; text-align: center; color: #555; pointer-events: none; }
+        .mode-label { font-size: 14px; letter-spacing: 4px; text-transform: uppercase; opacity: 0.6; }
     </style>
 </head>
 <body>
 
 <div id="overlay">
-    <h1>SOLACE SPHERE</h1>
-    <p>Biome II: The Glass Cascade</p>
-    <p style="font-size: 14px; margin-bottom: 20px;">Mobile: Tilt to Steer • Hold to Roll<br>Desktop: Arrows to Move</p>
-    <button id="start-btn">BEGIN JOURNEY</button>
+    <h1 style="font-weight: 200; letter-spacing: 8px;">SOLACE</h1>
+    <p>Tilt Forward to Begin<br>Tilt Side-to-Side to Glide</p>
+    <button id="start-btn">CALIBRATE & START</button>
 </div>
 
 <div id="ui">
-    <div class="label">Biome II</div>
-    <div class="stat">CERULEAN STEPPES</div>
-</div>
-
-<div id="speedometer">
-    <div id="speed" class="stat">0</div>
-    <div class="label">KM/H</div>
+    <div class="mode-label" id="mode-text">WAITING...</div>
 </div>
 
 <script type="importmap">
@@ -49,91 +40,86 @@
     import * as THREE from 'three';
 
     let scene, camera, renderer, sphere;
-    let velocity = 0, sideVelocity = 0, tiltX = 0;
-    let isTouching = false;
-    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+    let velocity = 0, sideVelocity = 0;
+    let targetForward = 0, targetSide = 0;
 
     function init() {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xa2d2ff); // Soft Cerulean
-        scene.fog = new THREE.FogExp2(0xa2d2ff, 0.015);
+        scene.background = new THREE.Color(0xd0e7ff);
+        scene.fog = new THREE.Fog(0xd0e7ff, 10, 50);
 
-        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
         renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setPixelRatio(window.devicePixelRatio);
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
 
         // Lighting
-        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-        const sun = new THREE.DirectionalLight(0xffffff, 1);
-        sun.position.set(10, 20, 10);
+        scene.add(new THREE.AmbientLight(0xffffff, 1));
+        const sun = new THREE.DirectionalLight(0xffffff, 0.5);
+        sun.position.set(5, 10, 5);
         scene.add(sun);
 
         // Sphere
         sphere = new THREE.Mesh(
-            new THREE.SphereGeometry(1, 32, 32),
-            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0, metalness: 0.5 })
+            new THREE.SphereGeometry(1, 64, 64),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
         );
         scene.add(sphere);
 
-        // Glass Platforms (Shattered Effect)
-        for(let i = 0; i < 30; i++) {
-            const glassGeo = new THREE.BoxGeometry(12, 0.5, 15);
-            const glassMat = new THREE.MeshPhysicalMaterial({ 
-                color: 0xffffff, transparent: true, opacity: 0.4, 
-                roughness: 0, transmission: 1, thickness: 1 
-            });
-            const platform = new THREE.Mesh(glassGeo, glassMat);
-            platform.position.set(Math.sin(i * 0.5) * 5, -1.5 - (i * 2), -i * 20);
+        // Procedural Glass Path
+        for(let i = 0; i < 50; i++) {
+            const platform = new THREE.Mesh(
+                new THREE.BoxGeometry(15, 0.2, 10),
+                new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, transmission: 0.5 })
+            );
+            platform.position.set(Math.sin(i * 0.3) * 8, -2 - (i * 0.5), -i * 12);
             scene.add(platform);
         }
 
         animate();
     }
 
-    // Controls
     document.getElementById('start-btn').addEventListener('click', async () => {
         if (typeof DeviceOrientationEvent.requestPermission === 'function') {
             await DeviceOrientationEvent.requestPermission();
         }
         window.addEventListener('deviceorientation', (e) => {
-            tiltX = e.gamma / 30; // Tilt sensitivity
+            // Forward/Back Tilt (Beta: ~20 to 60 degrees is comfortable)
+            targetForward = (e.beta - 25) / 50; 
+            if(targetForward < 0) targetForward *= 0.5; // Weaker reverse/braking
+            
+            // Side Tilt (Gamma: -30 to 30 degrees)
+            targetSide = e.gamma / 40;
         });
         document.getElementById('overlay').style.display = 'none';
     });
 
-    window.addEventListener('keydown', (e) => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; });
-    window.addEventListener('keyup', (e) => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
-    window.addEventListener('touchstart', () => { isTouching = true; });
-    window.addEventListener('touchend', () => { isTouching = false; });
-
     function animate() {
         requestAnimationFrame(animate);
 
-        // Torque Logic
-        if (keys.ArrowUp || isTouching) velocity += 0.006;
-        if (keys.ArrowDown) velocity -= 0.01;
-        velocity *= 0.985; // Air resistance
-
-        // Steering Logic
-        if (keys.ArrowLeft) sideVelocity -= 0.015;
-        if (keys.ArrowRight) sideVelocity += 0.015;
-        
-        // Apply Gyroscope
-        sideVelocity += tiltX * 0.01;
-        sideVelocity *= 0.92;
+        // Relaxed Smoothing (Interpolation)
+        // This makes the ball feel like it has "soft" weight
+        velocity += (targetForward * 0.01 - velocity * 0.02);
+        sideVelocity += (targetSide * 0.02 - sideVelocity * 0.05);
 
         sphere.position.z -= velocity;
         sphere.position.x += sideVelocity;
+        
+        // Rolling visuals
         sphere.rotation.x -= velocity;
         sphere.rotation.z -= sideVelocity;
 
-        // Camera
-        camera.position.lerp(new THREE.Vector3(sphere.position.x * 0.5, sphere.position.y + 5, sphere.position.z + 12), 0.1);
-        camera.lookAt(sphere.position);
+        // Dynamic Camera
+        camera.position.lerp(new THREE.Vector3(sphere.position.x * 0.3, sphere.position.y + 4, sphere.position.z + 10), 0.05);
+        camera.lookAt(new THREE.Vector3(sphere.position.x, sphere.position.y, sphere.position.z - 5));
 
-        document.getElementById('speed').innerText = Math.floor(velocity * 450);
+        // UI Feedback
+        const modeText = document.getElementById('mode-text');
+        if (velocity > 0.15) modeText.innerText = "Flowing Momentum";
+        else if (velocity > 0.02) modeText.innerText = "Precision Glide";
+        else modeText.innerText = "Stillness";
+
         renderer.render(scene, camera);
     }
 
